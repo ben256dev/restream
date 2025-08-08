@@ -1,0 +1,21 @@
+error_log /var/log/nginx/rtmp-error.log notice;
+
+rtmp {
+    server {
+        listen 1935;
+        chunk_size 4096;
+
+        application live {
+            live on;
+            record off;
+
+            #push rtmp://live.twitch.tv/app/${TWITCH_KEY};
+            #push rtmp://a.rtmp.youtube.com/live2/${YOUTUBE_KEY};
+
+            push rtmp://127.0.0.1:1936/kick;
+
+            push_reconnect 1s;
+        }
+    }
+}
+
