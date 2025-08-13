@@ -1,18 +1,21 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# loads KICK_URL and KICK_KEY (e.g., KICK_URL=rtmps://.../app)
-set -a; . "./.env"; set +a
+# use repo .env reliably (instead of $(pwd))
+ENV_FILE="$(cd "$(dirname "$0")" && pwd)/.env"
+set -a; . "$ENV_FILE"; set +a
 
-# Local ingest FFmpeg will accept and forward to Kick:
-LOCAL_IN="rtmp://127.0.0.1:1936/kick"
+LOCAL_IN="rtmp://127.0.0.1:1938/kick"
+OUT="${KICK_URL}/${KICK_KEY}"   # e.g. rtmp://fa.kick.com/app/<key>
 
 echo "Listening on:   $LOCAL_IN"
-echo "Forwarding to:  ${KICK_URL}/${KICK_KEY}"
+echo "Forwarding to:  $OUT"
 
-# FFmpeg acts as a tiny RTMP server (-listen 1) and forwards to RTMPS
 exec ffmpeg -hide_banner -loglevel info \
     -f flv -listen 1 -i "$LOCAL_IN" \
-    -c copy -flvflags no_duration_filesize -rtmp_live live \
-    -f flv "${KICK_URL}/${KICK_KEY}"
+    -c:v libx264 -preset veryfast -tune zerolatency -g 120 -sc_threshold 0 \
+    -b:v 5M -maxrate 5M -bufsize 10M \
+    -c:a aac -b:a 128k -ar 48000 -ac 2 \
+    -flvflags no_duration_filesize -rtmp_live live \
+    -f flv "$OUT"
 
